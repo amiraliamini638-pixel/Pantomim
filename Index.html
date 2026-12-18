@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی پانتومیم</title>
+    <style>
+        body {
+            font-family: 'Vazir', 'Tahoma', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            direction: rtl;
+        }
+        #app {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 90%;
+            max-width: 700px;
+            min-height: 500px;
+            box-sizing: border-box;
+        }
+        h1, h2, h3 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+        }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        button:hover {
+            background: #2980b9;
+            transform: scale(1.02);
+        }
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .team-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .team-inputs label {
+            display: flex;
+            flex-direction: column;
+        }
+        @media (max-width: 500px) {
+            .team-inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+        .game-setup {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .game-setup .row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .game-setup .row select {
+            flex: 1;
+        }
+        .play-area {
+            text-align: center;
+        }
+        #wordDisplay {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 15px;
+            border: 2px dashed #3498db;
+        }
+        #timer {
+            font-size: 2em;
+            font-family: monospace;
+            margin: 15px 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .action-buttons button {
+            width: auto;
+            min-width: 120px;
+        }
+        #correctBtn {
+            background: #2ecc71;
+        }
+        #correctBtn:hover {
+            background: #27ae60;
+        }
+        #wrongBtn {
+            background: #e74c3c;
+        }
+        #wrongBtn:hover {
+            background: #c0392b;
+        }
+        .wrong-dots {
+            font-size: 2em;
+            letter-spacing: 5px;
+            margin: 10px 0;
+        }
+        .scores {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+            padding: 15px;
+            background: #ecf0f1;
+            border-radius: 10px;
+        }
+        .score-item {
+            background: white;
+            padding: 8px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+        .result-message {
+            font-size: 1.2em;
+            color: #2c3e50;
+            margin: 15px 0;
+            padding: 10px;
+            background: #ffeaa7;
+            border-radius: 10px;
+        }
+        .cup {
+            font-size: 5em;
+            text-align: center;
+        }
+        .winner-name {
+            font-size: 2em;
+            color: #f39c12;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .final-scores {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- صفحه ۱: تعداد تیم‌ها -->
+        <div id="page1">
+            <h1>🎭 بازی پانتومیم</h1>
+            <label>تعداد تیم‌ها (حداقل ۲):</label>
+            <input type="number" id="teamCount" min="2" value="2">
+            <button onclick="goPage2()">ادامه</button>
+        </div>
+
+        <!-- صفحه ۲: نام تیم‌ها -->
+        <div id="page2" style="display:none;">
+            <h2>نام تیم‌ها را وارد کنید</h2>
+            <div id="teamNamesContainer"></div>
+            <button onclick="startGame()">شروع بازی</button>
+            <button onclick="backToPage1()" style="background:#95a5a6;">بازگشت</button>
+        </div>
+
+        <!-- صفحه بازی -->
+        <div id="pageGame" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="margin:0;">🏆 پانتومیم</h2>
+                <button onclick="endGame()" style="width:auto; background:#e67e22;">پایان بازی</button>
+            </div>
+            <hr>
+            <!-- بخش تنظیم دور -->
+            <div id="setupSection">
+                <div class="game-setup">
+                    <div class="row">
+                        <label>تیم اجراکننده:</label>
+                        <select id="actorTeam"></select>
+                    </div>
+                    <div class="row">
+                        <label>تیم جواب‌دهنده:</label>
+                        <select id="askerTeam"></select>
+                    </div>
+                    <div class="row">
+                        <label>نوع پانتومیم:</label>
+                        <select id="category"></select>
+                    </div>
+                    <button onclick="beginRound()">شروع دور</button>
+                </div>
+            </div>
+            <!-- بخش اجرای دور -->
+            <div id="playSection" style="display:none;">
+                <div class="play-area">
+                    <div id="categoryLabel" style="font-size:1.2em; color:#7f8c8d;">موضوع: </div>
+                    <div id="wordDisplay">...</div>
+                    <div id="timer">۳:۰۰</div>
+                    <div class="wrong-dots" id="wrongDots">⬜⬜⬜</div>
+                    <div class="action-buttons">
+                        <button id="correctBtn" onclick="correctAnswer()">✅ درست</button>
+                        <button id="wrongBtn" onclick="wrongAnswer()">❌ غلط</button>
+                    </div>
+                    <div id="roundResult" class="result-message" style="display:none;"></div>
+                    <button id="nextRoundBtn" onclick="nextRound()" style="display:none; background:#9b59b6;">دور بعدی</button>
+                </div>
+            </div>
+            <!-- نمایش امتیازات -->
+            <div id="scoresDisplay" class="scores"></div>
+        </div>
+
+        <!-- صفحه نتیجه -->
+        <div id="pageResult" style="display:none;">
+            <div class="cup">🏆</div>
+            <div id="winnerName" class="winner-name">تیم برنده</div>
+            <div id="finalScores" class="final-scores"></div>
+            <button onclick="resetGame()">بازی جدید</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== داده‌های سوالات (می‌توانید گسترش دهید) ==========
+        const questions = {
+            "ضرب المثل": [
+                "آب رفته به جوی نمی‌گردد",
+                "از این دست به آن دست نمی‌شود",
+                "عجله کار شیطان است",
+                "هر چه سخت آید، آسان گردد",
+                "گربه دستش به گوشت نمی‌رسد می‌گوید بو می‌دهد",
+                "با یک دست نمی‌توان دو هندوانه برداشت",
+                "آب از دستش نمی‌چکد",
+                "چراغی که به خانه رواست به مسجد حرام است",
+                "بام را ببین نه در را",
+                "آستینت را از زیر بغل نگیر"
+            ],
+            "فیلم": [
+                "شهرزاد",
+                "جدایی نادر از سیمین",
+                "بادیگارد",
+                "هتل",
+                "ماجرای نیمروز",
+                "ابد و یک روز",
+                "متری شش و نیم",
+                "قهرمان",
+                "خورشید",
+                "جان دار"
+            ],
+            "کتاب": [
+                "شازده کوچولو",
+                "کلیدر",
+                "بوف کور",
+                "سمفونی مردگان",
+                "چشمهایش",
+                "مدیر مدرسه",
+                "شوهر آهو خانم",
+                "ملت عشق",
+                "سنگهای شیطان",
+                "همسایه‌ها"
+            ],
+            "آهنگ": [
+                "ای ایران",
+                "مرغ سحر",
+                "تو بگو",
+                "سلطان قلبها",
+                "پریا",
+                "بهت قول میدم",
+                "دو قدم تا عشق",
+                "گل یخ",
+                "همیشه با هم",
+                "هوای گریه"
+            ],
+            "بازی": [
+                "فورتنایت",
+                "ماینکرفت",
+                "کلش اف کلنز",
+                "پابجی",
+                "فیفا ۲۴",
+                "گاد آف وار",
+                "شطرنج",
+                "تخته نرد",
+                "لهستان",
+                "دپون"
+            ],
+            "شخصیت": [
+                "سهراب",
+                "رستم",
+                "مادر ترزا",
+                "البرت انیشتین",
+                "حافظ",
+                "سعدی",
+                "مولانا",
+                "دکتر مصدق",
+                "کوروش کبیر",
+                "شیطان"
+            ],
+            "حیوان": [
+                "گربه",
+                "سگ",
+                "میمون",
+                "فیل",
+                "شیر",
+                "ببر",
+                "خرگوش",
+                "روباه",
+                "پلنگ",
+                "وال"
+            ],
+            "اشیاء": [
+                "صندلی",
+                "خودکار",
+                "لیوان",
+                "تلفن",
+                "کامپیوتر",
+                "عینک",
+                "کلید",
+                "کیف",
+                "کتاب",
+                "گل"
+            ]
+        };
+
+        // ========== وضعیت بازی ==========
+        let teams = [];
+        let scores = [];
+        let currentActorTeamIndex = -1;
+        let currentAskerTeamIndex = -1;
+        let currentCategory = '';
+        let currentWord = '';
+        let isPlaying = false;
+        let timer = null;
+        let timeLeft = 180;
+        let wrongCount = 0;
+
+        // ========== توابع نمایش صفحات ==========
+        function showPage(pageId) {
+            ['page1', 'page2', 'pageGame', 'pageResult'].forEach(id => {
+                document.getElementById(id).style.display = (id === pageId) ? 'block' : 'none';
+            });
+        }
+
+        // رفتن از صفحه ۱ به ۲
+        function goPage2() {
+            const count = parseInt(document.getElementById('teamCount').value);
+            if (isNaN(count) || count < 2) {
+                alert('تعداد تیم‌ها باید حداقل ۲ باشد');
+                return;
+            }
+            const container = document.getElementById('teamNamesContainer');
+            container.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                const label = document.createElement('label');
+                label.textContent = `نام تیم ${i}: `;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = `teamName${i}`;
+                input.placeholder = `تیم ${i}`;
+                input.required = true;
+                label.appendChild(input);
+                container.appendChild(label);
+            }
+            showPage('page2');
+        }
+
+        function backToPage1() {
+            showPage('page1');
+        }
+
+        // شروع بازی از صفحه ۲
+        function startGame() {
+            const count = parseInt(document.getElementById('teamCount').value);
+            teams = [];
+            scores = [];
+            for (let i = 1; i <= count; i++) {
+                const name = document.getElementById(`teamName${i}`).value.trim();
+                if (name === '') {
+                    alert(`نام تیم ${i} را وارد کنید`);
+                    return;
+                }
+                teams.push(name);
+                scores.push(0);
+            }
+            showPage('pageGame');
+            populateGameSelects();
+            updateScoresDisplay();
+            resetSetup();
+        }
+
+        // پر کردن گزینه‌های سلکت‌ها
+        function populateGameSelects() {
+            const actorSelect = document.getElementById('actorTeam');
+            const askerSelect = document.getElementById('askerTeam');
+            actorSelect.innerHTML = '';
+            askerSelect.innerHTML = '';
+            teams.forEach((name, idx) => {
+                const opt1 = document.createElement('option');
+                opt1.value = idx;
+                opt1.textContent = name;
+                actorSelect.appendChild(opt1);
+                const opt2 = document.createElement('option');
+                opt2.value = idx;
+                opt2.textContent = name;
+                askerSelect.appendChild(opt2);
+            });
+            const catSelect = document.getElementById('category');
+            catSelect.innerHTML = '';
+            Object.keys(questions).forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                catSelect.appendChild(opt);
+            });
+        }
+
+        // ریست بخش تنظیم دور
+        function resetSetup() {
+            document.getElementById('setupSection').style.display = 'block';
+            document.getElementById('playSection').style.display = 'none';
+            document.getElementById('roundResult').style.display = 'none';
+            document.getElementById('nextRoundBtn').style.display = 'none';
+            isPlaying = false;
+            document.getElementById('correctBtn').disabled = true;
+            document.getElementById('wrongBtn').disabled = true;
+        }
+
+        // شروع یک دور جدید
+        function beginRound() {
+            const actorIdx = parseInt(document.getElementById('actorTeam').value);
+            const askerIdx = parseInt(document.getElementById('askerTeam').value);
+            const category = document.getElementById('category').value;
+
+            if (actorIdx === askerIdx) {
+                alert('تیم اجراکننده و جواب‌دهنده نمی‌توانند یکی باشند');
+                return;
+            }
+            if (!category) {
+                alert('لطفاً یک نوع پانتومیم انتخاب کنید');
+                return;
+            }
+
+            currentActorTeamIndex = actorIdx;
+            currentAskerTeamIndex = askerIdx;
+            currentCategory = category;
+            currentWord = getRandomWord(category);
+            wrongCount = 0;
+
+            // مخفی کردن بخش تنظیم و نمایش بخش بازی
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('playSection').style.display = 'block';
+            document.getElementById('roundResult').style.display = 'none';
+            document.getElementById('nextRoundBtn').style.display = 'none';
+
+            document.getElementById('wordDisplay').textContent = currentWord;
+            document.getElementById('categoryLabel').textContent = 'موضوع: ' + category;
+
+            document.getElementById('correctBtn').disabled = false;
+            document.getElementById('wrongBtn').disabled = false;
+
+            updateWrongDisplay();
+            updateScoresDisplay();
+
+            // شروع تایمر
+            timeLeft = 180;
+            updateTimerDisplay();
+            if (timer) clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    endRound('timeout');
+                }
+            }, 1000);
+            isPlaying = true;
+        }
+
+        function getRandomWord(category) {
+            const list = questions[category];
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent =
+                minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+        }
+
+        function updateWrongDisplay() {
+            const dots = ['⬜', '⬜', '⬜'];
+            for (let i = 0; i < wrongCount && i < 3; i++) {
+                dots[i] = '❌';
+            }
+            document.getElementById('wrongDots').textContent = dots.join('');
+        }
+
+        // ========== منطق امتیازدهی ==========
+        // طبق توضیح:
+        // - اگر جواب درست: امتیاز تیم جواب‌دهنده +1 (اما اگر منفی بود به 0 برسد، نه به 1)
+        // - اگر 3 بار غلط: امتیاز تیم جواب‌دهنده -1 (می‌تواند منفی شود)
+
+        function correctAnswer() {
+            if (!isPlaying) return;
+            // اعمال امتیاز: اگر امتیاز تیم جواب‌دهنده منفی است، به 0 برسانید وگرنه +1
+            let idx = currentAskerTeamIndex;
+            if (scores[idx] < 0) {
+                scores[idx] = 0; // به صفر برسان
+            } else {
+                scores[idx] += 1; // یک امتیاز اضافه کن
+            }
+            endRound('correct');
+        }
+
+        function wrongAnswer() {
+            if (!isPlaying) return;
+            wrongCount++;
+            updateWrongDisplay();
+            if (wrongCount >= 3) {
+                // سه بار غلط: یک امتیاز از تیم جواب‌دهنده کم کن
+                let idx = currentAskerTeamIndex;
+                scores[idx] -= 1; // می‌تواند منفی شود
+                endRound('wrong_max');
+            }
+        }
+
+        // پایان دور با علت مشخص
+        function endRound(reason) {
+            if (!isPlaying) return;
+            isPlaying = false;
+            clearInterval(timer);
+            timer = null;
+
+            document.getElementById('correctBtn').disabled = true;
+            document.getElementById('wrongBtn').disabled = true;
+
+            let message = '';
+            switch (reason) {
+                case 'correct':
+                    message = `✅ تیم ${teams[currentAskerTeamIndex]} درست پاسخ داد! یک امتیاز گرفت.`;
+                    break;
+                case 'wrong_max':
+                    message = `❌❌❌ سه بار غلط! یک امتیاز از تیم ${teams[currentAskerTeamIndex]} کم شد.`;
+                    break;
+                case 'timeout':
+                    message = `⏰ زمان تمام شد! پاسخ صحیح: ${currentWord}`;
+                    break;
+            }
+            document.getElementById('roundResult').textContent = message;
+            document.getElementById('roundResult').style.display = 'block';
+            document.getElementById('nextRoundBtn').style.display = 'inline-block';
+
+            updateScoresDisplay();
+        }
+
+        // شروع دور بعدی
+        function nextRound() {
+            resetSetup();
+            // پاک کردن نتیجه قبلی
+            document.getElementById('roundResult').textContent = '';
+            document.getElementById('roundResult').style.display = 'none';
+            document.getElementById('nextRoundBtn').style.display = 'none';
+        }
+
+        // به‌روزرسانی نمایش امتیازات
+        function updateScoresDisplay() {
+            const container = document.getElementById('scoresDisplay');
+            container.innerHTML = '';
+            teams.forEach((name, idx) => {
+                const div = document.createElement('div');
+                div.className = 'score-item';
+                div.textContent = name + ': ' + scores[idx];
+                container.appendChild(div);
+            });
+        }
+
+        // پایان بازی و رفتن به صفحه نتیجه
+        function endGame() {
+            if (isPlaying) {
+                if (!confirm('یک دور در جریان است. آیا مطمئن هستید که می‌خواهید بازی را تمام کنید؟')) {
+                    return;
+                }
+                clearInterval(timer);
+                timer = null;
+                isPlaying = false;
+            }
+
+            let maxScore = Math.max(...scores);
+            let winners = [];
+            scores.forEach((score, idx) => {
+                if (score === maxScore) {
+                    winners.push(teams[idx]);
+                }
+            });
+            // اگر همه امتیازها یکسان باشد (مثلاً ۰) یا تساوی
+            let winnerText = '';
+            if (winners.length === teams.length) {
+                winnerText = 'همه تیم‌ها مساوی! 🏆';
+            } else if (winners.length === 1) {
+                winnerText = winners[0] + ' 🏆';
+            } else {
+                winnerText = winners.join(' و ') + ' (مساوی) 🏆';
+            }
+
+            document.getElementById('winnerName').textContent = winnerText;
+            let finalHtml = '<h3>امتیازات نهایی</h3>';
+            teams.forEach((name, idx) => {
+                finalHtml += `<p>${name}: ${scores[idx]}</p>`;
+            });
+            document.getElementById('finalScores').innerHTML = finalHtml;
+
+            showPage('pageResult');
+        }
+
+        // ریست کامل بازی
+        function resetGame() {
+            // پاک کردن وضعیت
+            teams = [];
+            scores = [];
+            currentActorTeamIndex = -1;
+            currentAskerTeamIndex = -1;
+            currentCategory = '';
+            currentWord = '';
+            isPlaying = false;
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+            timeLeft = 180;
+            wrongCount = 0;
+            document.getElementById('teamCount').value = 2;
+            showPage('page1');
+        }
+    </script>
+</body>
+</html>
